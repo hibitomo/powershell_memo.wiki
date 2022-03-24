@@ -1,0 +1,171 @@
+#+TITLE: Powershell Memo
+#+author: hibitomo
+
+* 基本操作
+
+** スクリプト実行が無効になっていた場合の対処
+
+Policyの確認
+
+#+begin_src powershell
+> Get-ExecutionPolicy
+Restricted
+#+end_src
+
+対処
+- 一時的な対処。 ~ExecutionPolicy~ を指定する。
+
+  #+begin_src powershell
+PowerShell -ExecutionPolicy RemoteSigned .\test.ps1
+  #+end_src
+
+- ~Set-ExecutionPolicy~ による恒久対処
+
+  #+begin_src powershell
+> PowerShell Set-ExecutionPolicy RemoteSigned
+> .\test.ps1
+  #+end_src
+   
+** スクリプトに引数を定義する(Param)
+
+ファイルの先頭に記載する。
+
+#+begin_src powershell
+Param( $aaa, $bbb )
+
+echo "aaa: $aaa"
+echo "bbb: $bbb"
+#+end_src
+
+#+begin_src powershell
+PS C:\work> .\test.ps1 -bbb "zzzzz" -aaa 987654
+aaa: 987654
+bbb: zzzzz
+PS C:\work>
+#+end_src
+
+型指定も可能。配列の場合 ~[array]~
+
+#+begin_src powershell
+Param( [array]$ccc )
+
+$ccc[0]
+$ccc.Length
+$ccc.GetType()
+#+end_src
+
+#+begin_src powershell
+PS C:\work> .\test.ps1 "abc"
+abc
+1
+
+IsPublic IsSerial Name                                     BaseType
+-------- -------- ----                                     --------
+True     True     Object[]                                 System.Array
+#+end_src
+
+オプション値の補完機能もある。PowerShell 4.0以降。
+
+#+begin_src powershell
+Param(
+    [ValidateSet("aaa" , "bbb", "ccc")]$abc,
+    [ValidateSet("DDD" , "EEE", "FFF")]$def
+    )
+
+echo "abc : $abc"
+echo "def : $def"
+#+end_src
+
+
+- Optionの有り無し（boolean）の場合 ~[switch]~ を指定する。
+- 必須オプションにする場合 ~[parameter(mandatory=$true)]~ を頭に追加。PS3以降であれば、 ~=$true~ を省略可
+
+** エスケープシーケンス
+
+エスケープシーケンスは ~`~
+   
+| エスケープシーケンス | 意味         |
+|----------------------+--------------|
+| `t                   | タブ         |
+| `r`n                 | 改行（CRLF） |
+
+** データ型の確認
+
+#+begin_src powershell
+> $val = 123
+> $val.GetType().FullName
+System.Int32
+#+end_src
+
+データ型の比較
+
+#+begin_src powershell
+> $val -is [System.Int32]
+True
+> $val -isnot [System.Int32]
+False
+#+end_src
+
+** Reference
+
+   - [[https://qiita.com/Targityen/items/3d2e0b5b0b7b04963750][PowerShellのスクリプトが実行できない場合の対処方法]]
+   - [[http://www.vwnet.jp/windows/PowerShell/Param.htm][PowerShell スクリプト引数(Param)のTips]]
+   - [[https://bayashita.com/p/entry/show/91][タブ改行を文字列値に含める方法]]
+   - [[http://blog.livedoor.jp/akf0/archives/51323690.html][【PowerShell】データ型の確認]]
+     
+
+* JSON
+
+** 型
+
+   - 辞書型
+     - System.Management.Automation.PSCustomObject
+   - 配列型
+     - System.Object[]
+
+** 操作
+
+*** 辞書型
+
+- プロパティの追加
+
+#+begin_src powershell
+$myObject | Add-Member -MemberType NoteProperty -Name 'ID' -Value 'KevinMarquette'
+$myObject.ID
+#+end_src
+
+- プロパティの削除
+
+#+begin_src powershell
+$myObject.psobject.properties.remove('ID')
+#+end_src
+
+- プロパティ名の列挙
+
+#+begin_src powershell
+$myObject | Get-Member -MemberType NoteProperty | Select -ExpandProperty Name
+# or
+$myobject.psobject.properties.name
+#+end_src
+
+- プロパティのテスト
+
+#+begin_src powershell
+if( $null -ne $myObject.ID )
+#+end_src
+
+~$null~ である可能性がある場合
+
+#+begin_src powershell
+if( $myobject.psobject.properties.match('ID').Count )
+#+end_src
+
+  
+*** 配列型
+   
+** Reference
+
+   - [[https://docs.microsoft.com/ja-jp/powershell/scripting/learn/deep-dives/everything-about-pscustomobject?view=powershell-7.2][PSCustomObjectについて知りたかったことのすべて]]
+
+
+
