@@ -1,34 +1,34 @@
 #+TITLE: Powershell Memo
 #+author: hibitomo
 
-* ��{����
+* 基本操作
 
-** �X�N���v�g���s�������ɂȂ��Ă����ꍇ�̑Ώ�
+** スクリプト実行が無効になっていた場合の対処
 
-Policy�̊m�F
+Policyの確認
 
 #+begin_src powershell
 > Get-ExecutionPolicy
 Restricted
 #+end_src
 
-�Ώ�
-- �ꎞ�I�ȑΏ��B ~ExecutionPolicy~ ���w�肷��B
+対処
+- 一時的な対処。 ~ExecutionPolicy~ を指定する。
 
   #+begin_src powershell
 PowerShell -ExecutionPolicy RemoteSigned .\test.ps1
   #+end_src
 
-- ~Set-ExecutionPolicy~ �ɂ��P�v�Ώ�
+- ~Set-ExecutionPolicy~ による恒久対処
 
   #+begin_src powershell
 > PowerShell Set-ExecutionPolicy RemoteSigned
 > .\test.ps1
   #+end_src
    
-** �X�N���v�g�Ɉ������`����(Param)
+** スクリプトに引数を定義する(Param)
 
-�t�@�C���̐擪�ɋL�ڂ���B
+ファイルの先頭に記載する。
 
 #+begin_src powershell
 Param( $aaa, $bbb )
@@ -44,7 +44,7 @@ bbb: zzzzz
 PS C:\work>
 #+end_src
 
-�^�w����\�B�z��̏ꍇ ~[array]~
+型指定も可能。配列の場合 ~[array]~
 
 #+begin_src powershell
 Param( [array]$ccc )
@@ -64,7 +64,7 @@ IsPublic IsSerial Name                                     BaseType
 True     True     Object[]                                 System.Array
 #+end_src
 
-�I�v�V�����l�̕⊮�@�\������BPowerShell 4.0�ȍ~�B
+オプション値の補完機能もある。PowerShell 4.0以降。
 
 #+begin_src powershell
 Param(
@@ -77,19 +77,213 @@ echo "def : $def"
 #+end_src
 
 
-- Option�̗L�薳���iboolean�j�̏ꍇ ~[switch]~ ���w�肷��B
-- �K�{�I�v�V�����ɂ���ꍇ ~[parameter(mandatory=$true)]~ �𓪂ɒǉ��BPS3�ȍ~�ł���΁A ~=$true~ ���ȗ���
+- Optionの有り無し（boolean）の場合 ~[switch]~ を指定する。
+- 必須オプションにする場合 ~[parameter(mandatory=$true)]~ を頭に追加。PS3以降であれば、 ~=$true~ を省略可
 
-** �G�X�P�[�v�V�[�P���X
+** 配列
 
-�G�X�P�[�v�V�[�P���X�� ~`~
+- 初期化
+  - ~@()~ で囲む。要素はカンマで区切る。
+  - 連続値で初期化する場合、　~@(1..5)~ のように定義できる
+  
+#+begin_src powershell
+$array1 = @(1, 2, 3, 4, 5)
+$array1 = @(1..5)
+#+end_src
+
+- 参照
+
+#+begin_src powershell
+$array1 = @(1..10)
+$sum = $array1[0] + $array[1] + $array[2] + $array[3]
+# 10
+#+end_src
+
+- 部分配列
+
+#+begin_src powershell
+$array1 = @(1..10)
+
+$sum = $array1[2..4] # 2~4番目の配列
+$sum
+# 3 4 5
+
+$sub = $array1[-1] # 最後の要素の値
+# 10
+#+end_src
+
+- 繰り返し処理
+
+#+begin_src powershell
+$array1 = @(1..10)
+
+$sum = 0
+for ($i = 0; $i -le< $array1.Count; $i++i)
+{
+	$sum += $array[$i]
+}
+# 55
+
+$array1 = @(1..10)
+
+foreach ($val in $array1)
+{
+	$sum += $val
+}
+# 55
+#+end_src
+
+
+- 要素の追加
+
+#+begin_src powershell
+$array1 = @(1..10)
+
+$array1 += 11
+# 1 2 3 4 5 6 7 8 9 10 11
+#+end_src
+
+
+- 配列に値が存在するかをチェック
+
+#+begin_src powershell
+$array1 = @(1..10)
+
+# 配列に7が含まれているかをチェックする
+if ($array1.Contain(7))
+{
+	# 配列に7が含まれている場合の処理
+}
+#+end_src
+
+
+- 要素をソート
+
+#+begin_src powershell
+$array1 = @(1..10)
+
+# 配列を昇順でソートする
+$array1 = $array1 | Sort-Object
+# 1 2 3 4 5 6 7 8 9 10
+
+# 配列を降順でソートする
+$array1 = $array1 | Sort-Object -Descending
+# 10 9 8 7 6 5 4 3 2 1
+#+end_src
+
+- 2つの配列の和集合、差集合、積集合を取得
+
+#+begin_src powershell
+$array1 = @(1..10)
+$array2 = @(5..15)
+
+# 和集合（Sort-Object -Uniqueを使用する方法）
+$result = $array1 + $array2 | Sort-Object -Unique
+# 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+
+# 和集合（Compare-Objectを使用する方法）
+$result = Compare-Object $array1 $array2 -IncludeEqual | ForEach-Object inputobject | Sort-Object
+# 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+
+# 差集合
+$result = Compare-Object -ReferenceObject $array1 -DifferenceObject $array2 -PassThru | Sort-Object
+# 1 2 3 4 11 12 13 14 15
+
+# 積集合
+$result = Compare-Object $array1 $array2 -IncludeEqual -ExcludeDifferent | ForEach-Object inputobject | Sort-Object
+# 5 6 7 8 9 10
+#+end_src
+
+** 連想配列（ハッシュ）
+
+- 初期化
+
+#+begin_src powershell
+$array1 = @{
+  "one" = 1;
+  "two" = 2;
+  "three" = 3;
+}
+#+end_src
+
+- 参照
+
+#+begin_src powershell
+$array1 = @{
+  “one” = 1;
+  "two" = 2;
+  "three" = 3;
+}
+$sum = $array1["one"] + $array["two"] + $array["three"]
+$sum = $array.one + $array.two + $array.three
+# 6
+#+end_src
+
+
+- 要素の追加
+
+#+begin_src powershell
+$array1 = @{
+  "one" = 1;
+  "two" = 2;
+  "three" = 3;
+}
+
+$array1.Add("four", 4)
+# 1 2 3 4
+#+end_src
+
+- 配列の結合
+
+#+begin_src powershell
+$array1 = @{
+  "one" = 1;
+  "two" = 2;
+  "three" = 3;
+}
+
+$array2 = @{
+  "four" = 4;
+  "five" = 5;
+  "six" = 6;
+}
+
+$array3 = $array1 + $array2
+# 1 2 3 4 5 6
+#+end_src
+
+- 配列に値が存在するかチェック
+
+#+begin_src powershell
+$array1 = @{
+  "one" = 1;
+  "two" = 2;
+  "three" = 3;
+}
+
+# 配列にoneのキーが存在するかをチェックする
+if ($array1.ContainsKey("one"))
+{
+	# 存在する場合の処理
+}
+
+# 配列に2の値が存在するかをチェックする
+if ($array1.ContainsValue(2))
+{
+	# 存在する場合の処理
+}
+#+end_src
+
+** エスケープシーケンス
+
+エスケープシーケンスは ~`~
    
-| �G�X�P�[�v�V�[�P���X | �Ӗ�         |
+| エスケープシーケンス | 意味         |
 |----------------------+--------------|
-| `t                   | �^�u         |
-| `r`n                 | ���s�iCRLF�j |
+| `t                   | タブ         |
+| `r`n                 | 改行（CRLF） |
 
-** �f�[�^�^�̊m�F
+** データ型の確認
 
 #+begin_src powershell
 > $val = 123
@@ -97,7 +291,7 @@ echo "def : $def"
 System.Int32
 #+end_src
 
-�f�[�^�^�̔�r
+データ型の比較
 
 #+begin_src powershell
 > $val -is [System.Int32]
@@ -106,41 +300,115 @@ True
 False
 #+end_src
 
+** フォルダ操作
+
+- 指定フォルダ以下のフォルダ、ファイル名の一覧
+
+#+begin_src  powershell
+Get-ChilItem [フォルダ名]
+#+end_src
+
+  - 複数ファイルを操作したい時(Get-ChildItem)
+
+#+begin_src powershell
+$files = Get-ChildItem $targetFolder -file
+foreach($file in $files) {
+  Write-Host($f)
+}
+#+end_src
+
+- 指定フォルダ以下のフォルダ、ファイルの一覧
+
+#+begin_src powershell
+Get-Item [フォルダ名|ファイル名]
+#+end_src
+
+  -　複数ファイルを操作したい時(Get-Itemを利用した場合)
+
+#+begin_src powershell
+$files = Get-Item *.txt
+foreach($f in $files) {
+  Write-Host($f)
+}
+#+end_src
+
+** 文字列の左端、右端から空白を削除する
+
+#+begin_src powershell
+# 空白を削除
+" abcde  ".trim()           # abcde
+# *を削除
+"**abcde**".trim("*")       # abcde
+# 左端
+"**abcde**".TrimStart("*")  # abcde**
+# 右端
+"**abcde**".TrimEnd("*")    # **abcde$string = 
+$string.Trim([削除文字])
+$string.TrimStart([削除文字])
+$string.TrimEnd([削除文字])
+#+end_src
+
+** 日付を取得する
+
+#+begin_src powershell
+Get-Date
+
+Tuesday, June 25, 2019 14:53:32
+#+end_src
+
+- Formatを指定する
+
+#+begin_src powershell
+Get-Date -Format "dddd MM/dd/yyyy HH:mm K"
+月曜日 04/04/2022 11:32 +09:00
+#+end_src
+
+| Specifier | Definition                                            |
+|-----------+-------------------------------------------------------|
+| dddd      | Day of the week - full name                           |
+| MM        | Month number                                          |
+| dd        | Day of the month - 2 digits                           |
+| yyyy      | Year in 4-digit format                                |
+| HH:mm     | Time in 24-hour format - no seconds                   |
+| K         | Time zone offset from Universal Time Coordinate (UTC) |
+
 ** Reference
 
-   - [[https://qiita.com/Targityen/items/3d2e0b5b0b7b04963750][PowerShell�̃X�N���v�g�����s�ł��Ȃ��ꍇ�̑Ώ����@]]
-   - [[http://www.vwnet.jp/windows/PowerShell/Param.htm][PowerShell �X�N���v�g����(Param)��Tips]]
-   - [[https://bayashita.com/p/entry/show/91][�^�u���s�𕶎���l�Ɋ܂߂���@]]
-   - [[http://blog.livedoor.jp/akf0/archives/51323690.html][�yPowerShell�z�f�[�^�^�̊m�F]]
+   - [[https://qiita.com/Targityen/items/3d2e0b5b0b7b04963750][PowerShellのスクリプトが実行できない場合の対処方法]]
+   - [[http://www.vwnet.jp/windows/PowerShell/Param.htm][PowerShell スクリプト引数(Param)のTips]]
+   - [[https://bayashita.com/p/entry/show/91][タブ改行を文字列値に含める方法]]
+   - [[http://blog.livedoor.jp/akf0/archives/51323690.html][【PowerShell】データ型の確認]]
+   - [[https://step-learn.com/article/powers**hell/031-string-trim.html][PowerShell: 文字列の左端・右端から空白を削除する Trim]]
+   - [[https://bgt-48.blogspot.com/2018/04/powershell.html][Powershellで配列の使い方まとめ。初期化、要素追加、比較の方法まで！]]
+   - [[https://docs.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.2][Get-Date]]
      
-
 * JSON
 
-** �^
+** 型
 
-   - �����^
+   - 辞書型
      - System.Management.Automation.PSCustomObject
-   - �z��^
+   - 配列型
      - System.Object[]
 
-** ����
+** 操作
 
-*** �����^
+*** 辞書型(ハッシュ型の拡張、PSCustomObject)
 
-- �v���p�e�B�̒ǉ�
+- プロパティの追加
 
 #+begin_src powershell
 $myObject | Add-Member -MemberType NoteProperty -Name 'ID' -Value 'KevinMarquette'
 $myObject.ID
 #+end_src
 
-- �v���p�e�B�̍폜
+- プロパティの削除
 
 #+begin_src powershell
 $myObject.psobject.properties.remove('ID')
 #+end_src
 
-- �v���p�e�B���̗�
+- プロパティ名の列挙
 
 #+begin_src powershell
 $myObject | Get-Member -MemberType NoteProperty | Select -ExpandProperty Name
@@ -148,24 +416,167 @@ $myObject | Get-Member -MemberType NoteProperty | Select -ExpandProperty Name
 $myobject.psobject.properties.name
 #+end_src
 
-- �v���p�e�B�̃e�X�g
+- プロパティのテスト
 
 #+begin_src powershell
 if( $null -ne $myObject.ID )
 #+end_src
 
-~$null~ �ł���\��������ꍇ
+~$null~ である可能性がある場合
 
 #+begin_src powershell
 if( $myobject.psobject.properties.match('ID').Count )
 #+end_src
 
   
-*** �z��^
+*** 配列型
    
 ** Reference
 
-   - [[https://docs.microsoft.com/ja-jp/powershell/scripting/learn/deep-dives/everything-about-pscustomobject?view=powershell-7.2][PSCustomObject�ɂ��Ēm�肽���������Ƃ̂��ׂ�]]
+   - [[https://docs.microsoft.com/ja-jp/powershell/scripting/learn/deep-dives/everything-about-pscustomobject?view=powershell-7.2][PSCustomObjectについて知りたかったことのすべて]]
+   - [[https://mat0401.info/blog/loop-power-shell/][PowerShellでファイル一覧をループ処理する]]
 
 
 
+* Excel操作
+
+** 基本操作
+
+- Excelを起動
+
+#+begin_src powershell
+# Excelのプロセスを起動
+$excel = New-Object -ComObject Excel.Application
+$excel.Visible = $false # 画面上に表示させない
+$excel.DisplayAlerts = $true # 警告メッセージは表示する
+#+end_src
+
+- Excelファイルを開く
+
+#+begin_src powershell
+# 現在のディレクトリの絶対パスを取得
+$currentPath = (Convert-Path .)
+# 対象の Excel ファイル名
+$filename = "sample.xlsx"
+$book = $excel.Workbooks.Open($currentPath + "/" + $filename)
+#+end_src
+
+- ワークブックを作成
+
+#+begin_src powershell
+# 新規のワークブックを作成
+$book = $excel.Workbooks.Add()
+#+end_src
+
+- シートの追加、シート名の変更
+
+#+begin_src powershell
+# シートの追加
+$book.Worksheets.Add()
+
+# シート名の変更 - シート番号で指定
+$book.WorkSheets.item(1).name = "hoge"
+
+# シート名の変更 - シート名で指定
+$book.WorkSheets.item("Sheet1").name = "fuga"
+
+# シートをコピー - hogeをコピーしてfugaの前に配置
+$book.Worksheets.item("hoge").copy($book.Worksheets.item("fuga"))
+#+end_src
+
+- シートの削除
+
+#+begin_src powershell
+# シートを削除 - シート番号で指定
+$book.WorkSheets.item(3).delete()
+
+# シートを削除 - シート名で指定
+$book.WorkSheets.item("hoge (2)").delete()
+#+end_src
+
+
+- セル操作(入力)
+
+#+begin_src  powershell
+# ワークシートを番号で指定し、接続する
+$sheet = $excel.Worksheets.Item(1)
+# セルE2に文字列を入力
+$sheet.Cells.Item(2,5) = "50"
+# セルF2に文字列を入力
+$sheet.Cells.Item(2,6) = "100"
+# セルG2に数式を入力
+$sheet.Cells.Item(2,7) = "=E2+F2"
+#+end_src
+
+
+- セル操作(取得)
+
+#+begin_src powershell
+# ワークシートを番号で指定し、接続する
+$sheet = $excel.Worksheets.Item(1)
+# セルG2の内容をテキストとして取得
+$text1 = $sheet.Cells.Item(2,7).Text
+# セルG2の内容を数式として取得
+$Formula1 = $sheet.Cells.Item(2,7).Formula
+# 範囲B2:B5の内容をテキストとして取得し、配列として変数に格納
+$text = @($sheet.Range("B5:B8")).text
+#+end_src
+
+- セル操作(コピー)
+
+#+begin_src powershell
+# 範囲B2:C5をコピーし、セルE2に貼り付ける
+$sheet.Range("B5:C8").copy($sheet.Range("E5"))
+# A列を列ごとコピーし、C列に貼り付ける
+$sheet.Range("B1").EntireColumn.Copy($sheet.Range("G1"))
+ # 1行目を行ごとコピーし、5行目に貼り付ける
+$sheet.Range("A5").EntireRow.Copy($sheet.Range("A10"))
+#+end_src
+
+- 行・列操作
+
+#+begin_src powershell
+# ワークシートを番号で指定し、接続する
+$sheet = $excel.Worksheets.Item(1)
+# シートの8行目に1行挿入する
+$sheet.Rows.item(8).Insert() 
+# シートの3列目に1列挿入する
+$sheet.Columns.item(3).Insert()
+# 使用している行数を取得する
+$ROW = $sheet.UsedRange.Rows.Count + 1
+# 使用している列数を取得する
+$COL = $sheet.UsedRange.Columns.Count + 1
+#+end_src
+
+- ワークブックの保存
+
+#+begin_src powershell
+# 名前をつけて保存
+$book.SaveAs("C:\tmp\exsample.xlsx")
+# 上書き保存
+$book.Save()
+
+# ブックを閉じる
+$excel.Workbooks.Close()
+#+end_src
+
+- Excelを閉じる
+  - ~Quit()~ だけではプロセスが残るので注意。
+  - プロセスのリリースは ~$excel = $null~ だけでよいかもしれない。
+
+#+begin_src powershell
+# Excelを閉じる
+$excel.Quit()
+
+# プロセスを解放する
+[System.Runtime.Interopservices.Marshal]::ReleaseComObject($book)
+[System.Runtime.Interopservices.Marshal]::ReleaseComObject($excel)
+$excel = $null
+[GC]::Collect()
+#+end_src
+
+** Reference
+
+   - [[https://mseeeen.msen.jp/sheets-operation-of-excel-with-powershell/][Windows PowerShellを使ってExcelを操作する - シート操作編]]
+   - [[https://workspacememory.hatenablog.com/entry/2018/03/03/204603][Power ShellでExcelを操作する(Excel起動、ファイルオープン、保存、ファイルクローズ)]]
+   - [[http://kamifuji.dyndns.org/PS-Support/PS_Excel/index.html][Powershellで、Excelを操作]]
